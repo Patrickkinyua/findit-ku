@@ -20,7 +20,7 @@ export function T({ v='body', c, style, ...p }) {
   const fontFamily = v === 'mono' ? 'SplineSansMono_500Medium' : w === '400' ? 'Alata_400Regular' : `InstrumentSans_${w}${w === '700' ? 'Bold' : 'SemiBold'}`;
   return <Text style={[{ fontSize, lineHeight, fontFamily, color: c || (v.startsWith('body') ? t.sub : t.fg) }, style]} {...p} />;
 }
-export const Icon = ({ n, s=20, c }) => <MaterialIcons name={n} size={s} color={c || useT().fg} />;
+export const Icon = ({ n, s=20, c }) => { const t = useT(); return <MaterialIcons name={n} size={s} color={c || t.fg} />; };
 export const Card = ({ style, ...p }) => { const t = useT(); return <View style={[{ backgroundColor:t.bg, borderRadius:24, padding:16, gap:12, boxShadow:t.raised }, style]} {...p} />; };
 export const Row = ({ style, ...p }) => <View style={[{ flexDirection:'row', alignItems:'center', gap:8 }, style]} {...p} />;
 
@@ -41,7 +41,10 @@ export function Field({ label, icon, right, area, ...p }) {
     </Row></View>;
 }
 export const Chips = ({ items, value, onChange }) => <Row style={{ flexWrap:'wrap', gap:8 }}>{items.map(x => { const [k, l] = Array.isArray(x) ? x : [x, x]; return <Btn key={k} small title={l} on={k === value} onPress={() => onChange(k)} />; })}</Row>;
-export const Badge = ({ kind }) => <View style={{ paddingHorizontal:12, paddingVertical:4, borderRadius:999, backgroundColor: { lost:'#B91C1C', found:'#15803D', reunited:useT().sec, verify:'#B45309' }[kind] }}><T v="label" c={kind === 'reunited' ? useT().on : '#fff'}>{kind[0].toUpperCase() + kind.slice(1)}</T></View>;
+export const Badge = ({ kind }) => {
+  const t = useT(), bg = { lost:'#B91C1C', found:'#15803D', reunited:t.sec, verify:'#B45309' }[kind];
+  return <View style={{ paddingHorizontal:12, paddingVertical:4, borderRadius:999, backgroundColor:bg }}><T v="label" c={kind === 'reunited' ? t.on : '#fff'}>{kind[0].toUpperCase() + kind.slice(1)}</T></View>;
+};
 export const Avatar = ({ name='', s=36 }) => { const t = useT(); return <View style={{ width:s, height:s, borderRadius:s/2, backgroundColor:t.pc, alignItems:'center', justifyContent:'center', boxShadow:t.sm }}><T v={s > 50 ? 'h2' : 'label'} c={t.opc}>{name.split(' ').map(w => w[0]).slice(0, 2).join('')}</T></View>; };
 
 export function Screen({ title, sub, brand, back, nav, tab, right, children }) {

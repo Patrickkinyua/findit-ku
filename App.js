@@ -1,0 +1,29 @@
+import React, { useEffect, useState } from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { useFonts } from 'expo-font';
+import { InstrumentSans_600SemiBold, InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans';
+import { Alata_400Regular } from '@expo-google-fonts/alata';
+import { SplineSansMono_500Medium } from '@expo-google-fonts/spline-sans-mono';
+import { Theme } from './src/ui';
+import { sb } from './src/supabase';
+import * as A from './src/auth';
+import * as I from './src/items';
+import * as C from './src/account';
+
+const S = createNativeStackNavigator();
+export default function App() {
+  const [fonts] = useFonts({ InstrumentSans_600SemiBold, InstrumentSans_700Bold, Alata_400Regular, SplineSansMono_500Medium });
+  const [session, set] = useState();
+  useEffect(() => {
+    sb.auth.getSession().then(({ data }) => set(data.session));
+    const { data } = sb.auth.onAuthStateChange((_, s) => set(s));
+    return () => data.subscription.unsubscribe();
+  }, []);
+  if (!fonts || session === undefined) return null;
+  const screens = session ? { History:I.History, Details:I.Details, Claim:I.Claim, Report:I.Report, MyReports:C.MyReports, Alerts:C.Alerts, Profile:C.Profile } : { Onboarding:A.Onboarding, SignIn:A.SignIn, CreateAccount:A.CreateAccount };
+  return <SafeAreaProvider><Theme><NavigationContainer><S.Navigator screenOptions={{ headerShown:false }}>
+    {Object.entries(screens).map(([name, c]) => <S.Screen key={name} name={name} component={c} />)}
+  </S.Navigator></NavigationContainer></Theme></SafeAreaProvider>;
+}

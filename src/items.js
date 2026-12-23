@@ -1,0 +1,83 @@
+import React, { useState } from 'react';
+import { View, Image, Alert, Linking } from 'react-native';
+import { Screen, T, Card, Row, Btn, Round, Field, Chips, Badge, Avatar, Icon, useT, useLoad, ago, ref } from './ui';
+import { sb, must, pick, upload } from './supabase';
+
+const all = () => sb.from('items').select('*, profiles(*)').order('created_at', { ascending:false }).then(must);
+const me = async () => (await sb.auth.getUser()).data.user.id;
+export function History({ navigation: nav }) {
+  const t = useT(), [q, setQ] = useState(''), [f, setF] = useState('all');
+  const [d] = useLoad(async () => { const uid = await me(); return { uid, items: await all(), name: must(await sb.from('profiles').select('full_name').eq('id', uid).single()).full_name }; });
+  const items = d?.items || [], active = items.filter(i => i.status === 'active');
+  const list = items.filter(i => (f === 'all' || (f === 'mine' ? i.user_id === d.uid : i.type === f && i.status === 'active')) && `${i.title} ${i.location} ${i.description}`.toLowerCase().includes(q.toLowerCase()));
+  return <Screen nav={nav} tab="History" brand title="FindIt KU" sub="Reported Items History" right={<Round n="notifications-none" onPress={() => nav.navigate('Alerts')} />}>
+    <Card style={{ backgroundColor:t.d ? t.pc : t.pri, boxShadow:t.glow }}>
+      <Row><View style={{ flex:1 }}><T v="h2" c="#fff">Karibu, {d?.name.split(' ')[0]}</T><T c="#DBEAFE">Welcome back to FindIt KU. Help keep Kenyatta University connected by reporting or claiming lost items.</T></View>
+        <Image source={require('../assets/welcome.png')} style={{ width:80, height:80, borderRadius:20 }} /></Row>
+      <Row><T v="mono" c="#fff">{items.length - active.length} reunited</T><T v="mono" c="#DBEAFE" style={{ flex:1 }}>{active.length} active</T><Btn small icon="add" title="Report" on={false} onPress={() => nav.navigate('Report')} /></Row>
+    </Card>
+    <Field icon="search" placeholder="Search laptop, ID, Post-Modern Library..." value={q} onChangeText={setQ} />
+    <Chips items={[['all',`All (${items.length})`],['lost','Lost'],['found','Found'],['mine','My Reports']]} value={f} onChange={k => k === 'mine' ? nav.navigate('MyReports') : setF(k)} />
+    {d && !list.length && <T>No items match. Try another search or report one.</T>}
+    {list.map(i => <Card key={i.id}>
+      {i.image_url && <Image source={{ uri:i.image_url }} style={{ height:160, borderRadius:16 }} />}
+      <Row><View style={{ flex:1 }}><T v="title">{i.title}</T><T>{i.location}</T></View><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
+      <T>{i.description}</T>
+      <Row><Avatar name={i.profiles.full_name} /><View style={{ flex:1 }}><T v="label">{i.profiles.full_name}</T><T v="mono">{ago(i.created_at)}</T></View><Btn small on={false} color={t.pri} title="Reporter Details" onPress={() => nav.navigate('Details', { id:i.id })} /></Row>
+    </Card>)}
+  </Screen>;
+}
+export function Details({ navigation: nav, route }) {
+  const t = useT(), [i] = useLoad(async () => ({ ...must(await sb.from('items').select('*, profiles(*)').eq('id', route.params.id).single()), mine: await me() }));
+  const p = i?.profiles;
+  return <Screen nav={nav} back tab="History" title="Report Details">{i && <>
+    <Card>{i.image_url && <Image source={{ uri:i.image_url }} style={{ height:192, borderRadius:16 }} />}
+      <Row><View style={{ flex:1 }}><T v="h2">{i.title}</T><T v="mono">REF {ref(i)}</T></View><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
+      <T>{i.description}</T>
+      <Row style={{ alignItems:'stretch', gap:12 }}>{[['Campus Location', i.location], ['Reported Time', ago(i.created_at)]].map(([k, v]) => <Card key={k} style={{ flex:1, padding:12, gap:4, borderRadius:16 }}><T v="label">{k}</T><T v="title">{v}</T></Card>)}</Row>
+    </Card>
+    <Card><Row><T v="h2" style={{ flex:1 }}>Reported By</T><Icon n="verified" c="#15803D" /><T v="label">KU Student</T></Row>
+      <Row style={{ gap:12 }}><Avatar name={p.full_name} s={56} /><View><T v="title">{p.full_name}</T><T v="mono">{p.reg_no}</T><T>{[p.campus, p.hostel].filter(Boolean).join(' • ')}</T></View></Row>
+      <Row><Icon n="call" c={t.pri} /><T v="mono">{p.phone}</T></Row><Row><Icon n="mail-outline" c={t.pri} /><T v="mono">{p.email}</T></Row>
+      <Row style={{ gap:12 }}><Btn style={{ flex:1 }} icon="call" title="Call" onPress={() => Linking.openURL(`tel:${p.phone}`)} /><Btn style={{ flex:1 }} on={false} icon="mail-outline" title="Email" onPress={() => Linking.openURL(`mailto:${p.email}`)} /></Row>
+    </Card>
+    {i.user_id !== i.mine && i.status === 'active' && <Btn icon="verified-user" title={i.type === 'found' ? 'Claim This Item' : 'I Found This'} onPress={() => nav.navigate('Claim', { item:i })} />}
+  </>}</Screen>;
+}
+export function Claim({ navigation: nav, route }) {
+  const { item } = route.params, points = ['Post-Modern Library Security Desk','Main Gate Security Office','Student Centre (BSSC) Reception','Nyayo Hostels Warden Desk'];
+  const [proof, setProof] = useState(''), [point, setPoint] = useState(points[0]), [pickup, setPickup] = useState('Today, 2:00 PM'), [code, setCode] = useState();
+  const go = async () => {
+    if (!proof.trim()) throw Error('Describe your proof of ownership.');
+    const c = must(await sb.from('claims').insert({ item_id:item.id, proof, point, pickup }).select().single());
+    setCode(must(await sb.from('claim_codes').select('code').eq('claim_id', c.id).single()).code);
+  };
+  return <Screen nav={nav} back title="Claim & Handoff">
+    <Card><Row><View style={{ flex:1 }}><T v="mono">REF {ref(item)}</T><T v="title">{item.title}</T><T>Reported by {item.profiles.full_name}</T></View><Badge kind="verify" /></Row></Card>
+    {code ? <Card style={{ alignItems:'center' }}><Icon n="qr-code-2" s={48} /><T v="h2">Handoff Code Ready</T><T style={{ textAlign:'center' }}>Share this 6-digit code with the reporter when you meet at the campus desk.</T><T v="h1">{code.slice(0, 3)}-{code.slice(3)}</T></Card>
+    : <Card><Field area label="Proof of Ownership" placeholder="Describe a unique mark, lockscreen wallpaper, or last 4 characters of the serial number..." value={proof} onChangeText={setProof} />
+      <T v="label">Safe Campus Handoff Point</T><Chips items={points} value={point} onChange={setPoint} />
+      <T v="label">Preferred Pickup Window</T><Chips items={['Today, 2:00 PM','Today, 4:30 PM','Tomorrow, 10:00 AM']} value={pickup} onChange={setPickup} />
+      <Btn icon="verified-user" title="Generate Handoff Code" onPress={go} /></Card>}
+  </Screen>;
+}
+export function Report({ navigation: nav }) {
+  const locs = ['Post-Modern Library','Nyayo Hostels','KU Amphitheatre','Science Complex','Business & Student Services (BSSC)','Main Gate Security Desk'];
+  const blank = { type:'lost', title:'', category:'Electronics', location:locs[0], description:'' };
+  const t = useT(), [f, setF] = useState(blank), [photo, setPhoto] = useState(), set = k => v => setF(x => ({ ...x, [k]:v }));
+  const go = async () => {
+    if (!f.title.trim() || !f.description.trim()) throw Error('Add an item name and description.');
+    must(await sb.from('items').insert({ ...f, image_url: photo ? await upload(photo) : null }));
+    setF(blank); setPhoto(); Alert.alert('Report published to KU Lost & Found feed.'); nav.navigate('History');
+  };
+  return <Screen nav={nav} back tab="Report" title="Report Item">
+    <Chips items={[['lost','I Lost Something'],['found','I Found Something']]} value={f.type} onChange={set('type')} />
+    <Card><Field label="Item Name" placeholder="e.g. Black Leather Wallet, KU Student ID" value={f.title} onChangeText={set('title')} />
+      <T v="label">Category</T><Chips items={['Electronics','IDs & Cards','Books','Keys']} value={f.category} onChange={set('category')} />
+      <T v="label">Campus Location</T><Chips items={locs} value={f.location} onChange={set('location')} />
+      <Field area label="Description & Identifying Marks" placeholder="Color, stickers, engravings, or exact spot where it was last seen..." value={f.description} onChangeText={set('description')} />
+      {photo && <Image source={{ uri:photo.uri }} style={{ height:160, borderRadius:16 }} />}
+      <Btn on={false} color={t.pri} icon="add-a-photo" title="Attach Item Photo (optional, up to 5MB)" onPress={async () => { const a = await pick(); if (a) setPhoto(a); }} />
+      <Btn title="Publish Report" onPress={go} /></Card>
+  </Screen>;
+}

@@ -1,0 +1,56 @@
+import React, { useState, useEffect } from 'react';
+import { View, Image, Alert, Pressable } from 'react-native';
+import { Screen, T, Card, Row, Btn, Field, Chips, Badge, Avatar, Icon, useT, useLoad, ago, ref } from './ui';
+import { sb, must, pick, upload } from './supabase';
+
+const uid = async () => (await sb.auth.getUser()).data.user.id;
+const profile = async () => must(await sb.from('profiles').select().eq('id', await uid()).single());
+export function MyReports({ navigation: nav }) {
+  const t = useT(), [f, setF] = useState('all');
+  const [d, load] = useLoad(async () => ({ p: await profile(), items: must(await sb.from('items').select('*, claims(id)').eq('user_id', await uid()).order('created_at', { ascending:false })) }));
+  const items = d?.items || [], n = s => items.filter(i => i.status === s).length;
+  const remove = i => Alert.alert('Delete report?', i.title, [{ text:'Cancel' }, { text:'Delete', style:'destructive', onPress: async () => { await sb.from('items').delete().eq('id', i.id); load(); } }]);
+  return <Screen nav={nav} back tab="History" title="My Reports" sub={d && `${d.p.full_name} · ${d.p.reg_no}`}>
+    <Row style={{ gap:12 }}>{[[items.length,'Total',t.pri],[n('active'),'Active',t.fg],[n('reunited'),'Reunited',t.sec]].map(([v, l, c]) => <Card key={l} style={{ flex:1, alignItems:'center', gap:0, padding:12 }}><T v="h2" c={c}>{v}</T><T v="label">{l}</T></Card>)}</Row>
+    <Chips items={[['all',`All (${items.length})`],['active','Active'],['reunited','Reunited']]} value={f} onChange={setF} />
+    {items.filter(i => f === 'all' || i.status === f).map(i => <Card key={i.id}>
+      <Row style={{ gap:12 }}>{i.image_url ? <Image source={{ uri:i.image_url }} style={{ width:72, height:72, borderRadius:16 }} /> : <Card style={{ width:72, height:72, borderRadius:16, alignItems:'center', justifyContent:'center' }}><Icon n="inventory-2" c={t.pri} /></Card>}
+        <View style={{ flex:1 }}><T v="title">{i.title}</T><T>{i.location}</T><T v="mono">{ref(i)} · {ago(i.created_at)}</T></View><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
+      {i.status === 'active' && i.claims.length > 0 && <Btn small on={false} icon="verified-user" title={`${i.claims.length} claim pending review`} onPress={() => nav.navigate('Alerts')} />}
+      <Row style={{ justifyContent:'space-between' }}>{i.status === 'active' ? <Btn small icon="check-circle-outline" title="Mark Reunited" onPress={async () => { must(await sb.from('items').update({ status:'reunited' }).eq('id', i.id)); await load(); }} /> : <Btn small on={false} title="View Log" onPress={() => nav.navigate('Details', { id:i.id })} />}
+        <Btn small on={false} icon="delete-outline" color="#B91C1C" onPress={() => remove(i)} /></Row>
+    </Card>)}
+    {d && !items.length && <><T>No reports in this category yet.</T><Btn icon="add" title="Report an Item" onPress={() => nav.navigate('Report')} /></>}
+  </Screen>;
+}
+export function Alerts({ navigation: nav }) {
+  const t = useT(), [f, setF] = useState('all'), [codes, setCodes] = useState({});
+  const [list = [], load] = useLoad(async () => must(await sb.from('notifications').select().order('created_at', { ascending:false })));
+  const read = a => sb.from('notifications').update({ read:true }).eq('id', a.id).then(load);
+  return <Screen nav={nav} back tab="History" title="Alerts & Matches" sub={`${list.filter(a => !a.read).length} unread campus updates`}>
+    <Chips items={[['all',`All (${list.length})`],['match','Matches'],['claim','Claims']]} value={f} onChange={setF} />
+    {list.filter(a => f === 'all' || a.kind === f).map(a => <Card key={a.id}>
+      <Row style={{ gap:12 }}><Icon n={a.kind === 'match' ? 'auto-awesome' : 'verified-user'} c={t.pri} /><View style={{ flex:1 }}><T v="title">{a.title}</T><T v="mono">{ago(a.created_at)}</T></View>{!a.read && <View style={{ width:8, height:8, borderRadius:4, backgroundColor:t.pri }} />}</Row>
+      <T>{a.body}</T>
+      {a.kind === 'match' ? <Btn small style={{ alignSelf:'flex-end' }} title="Inspect Match" onPress={async () => { await read(a); nav.navigate('Details', { id:a.item_id }); }} />
+      : <><Field placeholder="Enter their 6-digit handoff code" keyboardType="number-pad" maxLength={6} value={codes[a.id] || ''} onChangeText={v => setCodes({ ...codes, [a.id]:v })} />
+        <Btn small style={{ alignSelf:'flex-end' }} on={false} color={t.pri} title="Verify Handoff" onPress={async () => { if (!must(await sb.rpc('confirm_handoff', { claim:a.claim_id, entered:codes[a.id] || '' }))) throw Error('That code does not match.'); await read(a); Alert.alert('Item reunited'); }} /></>}
+    </Card>)}
+  </Screen>;
+}
+export function Profile({ navigation: nav }) {
+  const [p, load] = useLoad(profile), [f, setF] = useState({}), [confirm, setConfirm] = useState(false);
+  useEffect(() => { if (p) setF(p); }, [p]);
+  const bind = k => ({ value: f[k] || '', onChangeText: v => setF(x => ({ ...x, [k]:v })) });
+  const save = async patch => { must(await sb.from('profiles').update(patch).eq('id', p.id)); await load(); };
+  return <Screen nav={nav} tab="Profile" brand title="FindIt KU" sub="Profile & Settings">{p && <>
+    <Card style={{ alignItems:'center' }}><Pressable accessibilityLabel="Change photo" onPress={async () => { try { const a = await pick(); if (a) await save({ avatar_url: await upload(a) }); } catch (e) { Alert.alert('Upload failed', e.message); } }}>
+      {p.avatar_url ? <Image source={{ uri:p.avatar_url }} style={{ width:80, height:80, borderRadius:40 }} /> : <Avatar name={p.full_name} s={80} />}</Pressable><T v="h2">{p.full_name}</T><T v="mono">{p.reg_no}</T></Card>
+    <Card><T v="h2">Edit Profile</T><Field label="Full Name" {...bind('full_name')} /><Field label="Phone Number" icon="call" keyboardType="phone-pad" {...bind('phone')} /><Field label="Campus Hostel / Zone" {...bind('hostel')} />
+      <Btn title="Save Changes" onPress={async () => { await save({ full_name:f.full_name, phone:f.phone, hostel:f.hostel }); Alert.alert('Profile updated.'); }} /></Card>
+    <Card><T v="h2">Account Actions</T><T>Deleting your account permanently removes your profile and active lost/found reports.</T>
+      <Btn on={false} title="Log Out" onPress={() => sb.auth.signOut()} />
+      {confirm ? <><T v="title">Confirm permanent account deletion?</T><Row><Btn style={{ flex:1 }} on={false} title="Cancel" onPress={() => setConfirm(false)} /><Btn style={{ flex:1 }} on={false} color="#B91C1C" title="Confirm Delete" onPress={async () => { must(await sb.rpc('delete_me')); await sb.auth.signOut(); }} /></Row></>
+      : <Btn on={false} color="#B91C1C" title="Delete Profile" onPress={() => setConfirm(true)} />}</Card>
+  </>}</Screen>;
+}

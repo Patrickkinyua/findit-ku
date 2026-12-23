@@ -39,13 +39,17 @@ export function Alerts({ navigation: nav }) {
   </Screen>;
 }
 export function Profile({ navigation: nav }) {
-  const [p, load] = useLoad(profile), [f, setF] = useState({}), [confirm, setConfirm] = useState(false);
+  const t = useT(), [p, load] = useLoad(profile), [f, setF] = useState({}), [confirm, setConfirm] = useState(false);
   useEffect(() => { if (p) setF(p); }, [p]);
   const bind = k => ({ value: f[k] || '', onChangeText: v => setF(x => ({ ...x, [k]:v })) });
   const save = async patch => { must(await sb.from('profiles').update(patch).eq('id', p.id)); await load(); };
   return <Screen nav={nav} tab="Profile" brand title="FindIt KU" sub="Profile & Settings">{p && <>
-    <Card style={{ alignItems:'center' }}><Pressable accessibilityLabel="Change photo" onPress={async () => { try { const a = await pick(); if (a) await save({ avatar_url: await upload(a) }); } catch (e) { Alert.alert('Upload failed', e.message); } }}>
-      {p.avatar_url ? <Image source={{ uri:p.avatar_url }} style={{ width:80, height:80, borderRadius:40 }} /> : <Avatar name={p.full_name} s={80} />}</Pressable><T v="h2">{p.full_name}</T><T v="mono">{p.reg_no}</T></Card>
+    <Card style={{ alignItems:'center', paddingVertical:24 }}><Pressable accessibilityLabel="Change photo" onPress={async () => { try { const a = await pick(); if (a) await save({ avatar_url: await upload(a) }); } catch (e) { Alert.alert('Upload failed', e.message); } }}>
+      <View style={{ width:120, height:120, borderRadius:60, borderWidth:3, borderColor:t.pri, alignItems:'center', justifyContent:'center', boxShadow:t.sm }}>
+        {p.avatar_url ? <Image source={{ uri:p.avatar_url }} style={{ width:108, height:108, borderRadius:54 }} /> : <Avatar name={p.full_name} s={108} />}
+      </View>
+      <View style={{ position:'absolute', right:0, bottom:0, width:36, height:36, borderRadius:18, backgroundColor:t.pri, alignItems:'center', justifyContent:'center' }}><Icon n="photo-camera" s={18} c={t.on} /></View>
+    </Pressable><T v="h2">{p.full_name}</T><T v="mono">{p.reg_no}</T></Card>
     <Card><T v="h2">Edit Profile</T><Field label="Full Name" {...bind('full_name')} /><Field label="Phone Number" icon="call" keyboardType="phone-pad" {...bind('phone')} /><Field label="Campus Hostel / Zone" {...bind('hostel')} />
       <Btn title="Save Changes" onPress={async () => { await save({ full_name:f.full_name, phone:f.phone, hostel:f.hostel }); Alert.alert('Profile updated.'); }} /></Card>
     <Card><T v="h2">Account Actions</T><T>Deleting your account permanently removes your profile and active lost/found reports.</T>

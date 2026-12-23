@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { View, Image, Linking, Pressable } from 'react-native';
+import { View, Image, Linking, Pressable, ScrollView } from 'react-native';
 import { Screen, T, Card, Row, Btn, Round, Field, Chips, Badge, Avatar, Icon, useT, useLoad, ago, ref, Skeleton } from './ui';
 import { toast } from './toast';
+import { Gallery } from './gallery';
 import { Float, Pop } from './motion';
-import { sb, must, pick, upload } from './supabase';
+import { sb, must, pick, pickMany, upload } from './supabase';
 
 const all = () => sb.from('items').select('*, profiles(*)').order('created_at', { ascending:false }).then(must);
 const me = async () => (await sb.auth.getUser()).data.user.id;
@@ -35,7 +36,7 @@ export function History({ navigation: nav }) {
     {d && !list.length && <T>No items match. Try another search or report one.</T>}
     {list.map((i, n) => <Pressable key={i.id} onPress={() => nav.navigate('Details', { id:i.id })}><Card delay={Math.min(n, 5) * 90}>
       {i.image_url && <Image source={{ uri:i.image_url }} style={{ width:'100%', aspectRatio:1, borderRadius:16 }} />}
-      <Row><View style={{ flex:1 }}><T v="title">{i.title}</T><T>{i.location}</T></View><Like item={i.id} uid={d.uid} likes={d.likes.filter(l => l.item_id === i.id)} /><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
+      <Row><View style={{ flex:1 }}><T v="title">{i.title}</T><T>{i.location}</T>{i.image_urls?.length > 1 && <T v="mono">{i.image_urls.length} photos</T>}</View><Like item={i.id} uid={d.uid} likes={d.likes.filter(l => l.item_id === i.id)} /><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
       <T>{i.description}</T>
       <Row><Avatar name={i.profiles.full_name} uri={i.profiles.avatar_url} /><View style={{ flex:1 }}><T v="label">{i.profiles.full_name}</T><T v="mono">{ago(i.created_at)}</T></View><Btn small on={false} color={t.pri} title="View Item" onPress={() => nav.navigate('Details', { id:i.id })} /></Row>
     </Card></Pressable>)}
@@ -46,7 +47,7 @@ export function Details({ navigation: nav, route }) {
     claimed: must(await sb.from('claims').select('id').eq('item_id', route.params.id).eq('claimant_id', await me()).neq('status', 'rejected')).length > 0 }));
   const p = i?.profiles;
   return <Screen nav={nav} onRefresh={load} back tab="History" title="Report Details">{!i && <Skeleton n={2} />}{i && <>
-    <Card>{i.image_url && <Image source={{ uri:i.image_url }} resizeMode="contain" style={{ width:'100%', aspectRatio:1, borderRadius:16 }} />}
+    <Card>{i.image_url && <Gallery urls={i.image_urls?.length ? i.image_urls : [i.image_url]} />}
       <Row><View style={{ flex:1 }}><T v="h2">{i.title}</T><T v="mono">REF {ref(i)}</T></View><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
       <T>{i.description}</T>
       <Row style={{ alignItems:'stretch', gap:12 }}>{[['Campus Location', i.location], ['Reported Time', ago(i.created_at)]].map(([k, v]) => <Card key={k} style={{ flex:1, padding:12, gap:4, borderRadius:16 }}><T v="label">{k}</T><T v="title">{v}</T></Card>)}</Row>
@@ -80,7 +81,7 @@ export function Claim({ navigation: nav, route }) {
 export function Report({ navigation: nav }) {
   const locs = ['Post-Modern Library','Nyayo Hostels','KU Amphitheatre','Science Complex','Business & Student Services (BSSC)','Main Gate Security Desk'];
   const blank = { type:'lost', title:'', category:'Electronics', location:locs[0], description:'' };
-  const t = useT(), [f, setF] = useState(blank), [photo, setPhoto] = useState(), set = k => v => setF(x => ({ ...x, [k]:v }));
+  const t = useT(), [f, setF] = useState(blank), [photos, setPhotos] = useState([]), set = k => v => setF(x => ({ ...x, [k]:v }));
   const cats = ['Electronics','IDs & Cards','Books','Keys'];
   const picker = (key, options, placeholder) => {
     const custom = !options.includes(f[key]);
@@ -90,8 +91,10 @@ export function Report({ navigation: nav }) {
   const go = async () => {
     if (!f.title.trim() || !f.description.trim()) throw Error('Add an item name and description.');
     if (!f.category.trim() || !f.location.trim()) throw Error('Type the category and location, or pick one from the list.');
-    must(await sb.from('items').insert({ ...f, category: f.category.trim(), location: f.location.trim(), image_url: photo ? await upload(photo) : null }));
-    setF(blank); setPhoto(); toast('Report published to KU Lost & Found feed.'); nav.popTo('History');
+    const urls = [];
+    for (const p of photos) urls.push(await upload(p));
+    must(await sb.from('items').insert({ ...f, category: f.category.trim(), location: f.location.trim(), image_urls: urls, image_url: urls[0] || null }));
+    setF(blank); setPhotos([]); toast('Report published to KU Lost & Found feed.'); nav.popTo('History');
   };
   return <Screen nav={nav} back tab="Report" title="Report Item">
     <Chips items={[['lost','I Lost Something'],['found','I Found Something']]} value={f.type} onChange={set('type')} />
@@ -99,9 +102,13 @@ export function Report({ navigation: nav }) {
       <T v="label">Category</T>{picker('category', cats, 'Type a category, e.g. Clothing')}
       <T v="label">Campus Location</T>{picker('location', locs, 'Type the location, e.g. Lecture Hall 3')}
       <Field area label="Description & Identifying Marks" placeholder="Color, stickers, engravings, or exact spot where it was last seen..." value={f.description} onChangeText={set('description')} />
-      {photo && <Image source={{ uri:photo.uri }} style={{ height:160, borderRadius:16 }} />}
-      <T v="label">Photo (optional)</T>
-      <Row style={{ gap:12 }}>{[[true,'photo-camera','Take Photo'],[false,'photo-library','Gallery']].map(([cam, icon, title]) => <Btn key={title} style={{ flex:1 }} on={false} color={t.pri} icon={icon} title={title} onPress={async () => { const a = await pick(cam); if (a) setPhoto(a); }} />)}</Row>
-      <Btn busyTitle={photo ? 'Uploading photo…' : 'Publishing…'} title="Publish Report" onPress={go} /></Card>
+      <T v="label">Photos (optional, up to 5)</T>
+      {photos.length > 0 && <ScrollView horizontal contentContainerStyle={{ gap:12 }}>{photos.map((p, n) => <View key={p.uri} style={{ gap:8 }}>
+        <Image source={{ uri:p.uri }} style={{ width:110, height:110, borderRadius:16 }} />
+        <Btn small on={false} color="#B91C1C" title="Remove" onPress={() => setPhotos(x => x.filter((_, k) => k !== n))} /></View>)}</ScrollView>}
+      {photos.length < 5 && <Row style={{ gap:12 }}>
+        <Btn style={{ flex:1 }} on={false} color={t.pri} icon="photo-camera" title="Take Photo" onPress={async () => { const a = await pick(true); if (a) setPhotos(x => [...x, a].slice(0, 5)); }} />
+        <Btn style={{ flex:1 }} on={false} color={t.pri} icon="photo-library" title="Gallery" onPress={async () => { const list = await pickMany(5 - photos.length); setPhotos(x => [...x, ...list].slice(0, 5)); }} /></Row>}
+      <Btn busyTitle={photos.length ? 'Uploading photos…' : 'Publishing…'} title="Publish Report" onPress={go} /></Card>
   </Screen>;
 }

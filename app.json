@@ -9,7 +9,8 @@
           "imageWidth": 200,
           "backgroundColor": "#1B41E8"
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "userInterfaceStyle": "automatic",
     "name": "FindIt KU",

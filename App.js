@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { NavigationContainer, createNavigationContainerRef } from '@react-navigation/native';
+import { registerPush, onPushTap } from './src/push';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { useFonts } from 'expo-font';
@@ -14,6 +15,7 @@ import * as I from './src/items';
 import * as C from './src/account';
 
 const S = createNativeStackNavigator();
+const navRef = createNavigationContainerRef();
 export default function App() {
   const [fonts] = useFonts({ InstrumentSans_600SemiBold, InstrumentSans_700Bold, Alata_400Regular, SplineSansMono_500Medium });
   const [session, set] = useState();
@@ -28,8 +30,14 @@ export default function App() {
 }
 
 function Nav({ screens }) {
-  const t = useT();
-  return <NavigationContainer><S.Navigator screenOptions={{ headerShown:false, animation:'slide_from_right', contentStyle:{ backgroundColor:t.bg } }}>
+  const t = useT(), signedIn = !!screens.History;
+  useEffect(() => {
+    if (!signedIn) return;
+    registerPush();
+    const tap = onPushTap(() => navRef.isReady() && navRef.navigate('Alerts'));
+    return () => tap?.remove();
+  }, [signedIn]);
+  return <NavigationContainer ref={navRef}><S.Navigator screenOptions={{ headerShown:false, animation:'slide_from_right', contentStyle:{ backgroundColor:t.bg } }}>
     {Object.entries(screens).map(([name, c]) => <S.Screen key={name} name={name} component={c} options={['History','Report','Profile'].includes(name) ? { animation:'fade', animationDuration:150 } : undefined} />)}
   </S.Navigator></NavigationContainer>;
 }

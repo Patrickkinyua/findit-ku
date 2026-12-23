@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Image, Alert, Pressable } from 'react-native';
 import { Screen, T, Card, Row, Btn, Field, Chips, Badge, Avatar, Icon, useT, useLoad, ago, ref, Skeleton } from './ui';
 import { toast, oops } from './toast';
+import { forgetPush } from './push';
 import { Stats } from './stats';
 import { sb, must, pick, upload, removePhoto } from './supabase';
 
@@ -86,7 +87,8 @@ export function Profile({ navigation: nav }) {
     <Card><T v="h2">Edit Profile</T><Field label="Full Name" {...bind('full_name')} /><Field label="Phone Number" icon="call" keyboardType="phone-pad" {...bind('phone')} /><Field label="Campus Hostel / Zone" {...bind('hostel')} />
       <Btn title="Save Changes" onPress={async () => { await save({ full_name:f.full_name, phone:f.phone, hostel:f.hostel }); toast('Profile updated.'); }} /></Card>
     <Card><T v="h2">Account Actions</T><T>Deleting your account permanently removes your profile and active lost/found reports.</T>
-      <Btn on={false} title="Log Out" onPress={() => sb.auth.signOut()} />
+      <Btn on={false} icon="sms" title={p.sms_alerts === false ? 'SMS alerts: Off' : 'SMS alerts: On'} onPress={() => save({ sms_alerts: p.sms_alerts === false })} />
+      <Btn on={false} title="Log Out" onPress={async () => { await forgetPush(); await sb.auth.signOut(); }} />
       {confirm ? <><T v="title">Confirm permanent account deletion?</T><Row><Btn style={{ flex:1 }} on={false} title="Cancel" onPress={() => setConfirm(false)} /><Btn style={{ flex:1 }} on={false} color="#B91C1C" title="Confirm Delete" onPress={async () => { must(await sb.rpc('delete_me')); await sb.auth.signOut(); }} /></Row></>
       : <Btn on={false} color="#B91C1C" title="Delete Profile" onPress={() => setConfirm(true)} />}</Card>
   </>}</Screen>;

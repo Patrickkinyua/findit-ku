@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "105606812241",
+    "project_id": "invoiceflow-acf28",
+    "storage_bucket": "invoiceflow-acf28.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:105606812241:android:805b7ddcccef67b0ec1e70",
+        "android_client_info": {
+          "package_name": "com.kinyuamugo.invoiceflow"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBiJU-Mmr1Thi3-QlaXx9roD4qNj9JtVcI"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

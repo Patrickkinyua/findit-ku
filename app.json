@@ -21,7 +21,8 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1B41E8"
       },
-      "package": "com.patrickkinyua.finditku"
+      "package": "com.patrickkinyua.finditku",
+      "googleServicesFile": "./google-services.json"
     },
     "version": "1.0.0"
   }

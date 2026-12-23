@@ -32,7 +32,7 @@ export function History({ navigation: nav }) {
     <Chips items={[['all',`All (${items.length})`],['lost','Lost'],['found','Found'],['mine','My Reports']]} value={f} onChange={k => k === 'mine' ? nav.navigate('MyReports') : setF(k)} />
     {d && !list.length && <T>No items match. Try another search or report one.</T>}
     {list.map((i, n) => <Card key={i.id} delay={Math.min(n, 5) * 90}>
-      {i.image_url && <Image source={{ uri:i.image_url }} style={{ height:160, borderRadius:16 }} />}
+      {i.image_url && <Image source={{ uri:i.image_url }} style={{ width:'100%', aspectRatio:1, borderRadius:16 }} />}
       <Row><View style={{ flex:1 }}><T v="title">{i.title}</T><T>{i.location}</T></View><Like item={i.id} uid={d.uid} likes={d.likes.filter(l => l.item_id === i.id)} /><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
       <T>{i.description}</T>
       <Row><Avatar name={i.profiles.full_name} uri={i.profiles.avatar_url} /><View style={{ flex:1 }}><T v="label">{i.profiles.full_name}</T><T v="mono">{ago(i.created_at)}</T></View><Btn small on={false} color={t.pri} title="Reporter Details" onPress={() => nav.navigate('Details', { id:i.id })} /></Row>
@@ -44,7 +44,7 @@ export function Details({ navigation: nav, route }) {
     claimed: must(await sb.from('claims').select('id').eq('item_id', route.params.id).eq('claimant_id', await me()).neq('status', 'rejected')).length > 0 }));
   const p = i?.profiles;
   return <Screen nav={nav} back tab="History" title="Report Details">{i && <>
-    <Card>{i.image_url && <Image source={{ uri:i.image_url }} style={{ height:192, borderRadius:16 }} />}
+    <Card>{i.image_url && <Image source={{ uri:i.image_url }} resizeMode="contain" style={{ width:'100%', aspectRatio:1, borderRadius:16 }} />}
       <Row><View style={{ flex:1 }}><T v="h2">{i.title}</T><T v="mono">REF {ref(i)}</T></View><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
       <T>{i.description}</T>
       <Row style={{ alignItems:'stretch', gap:12 }}>{[['Campus Location', i.location], ['Reported Time', ago(i.created_at)]].map(([k, v]) => <Card key={k} style={{ flex:1, padding:12, gap:4, borderRadius:16 }}><T v="label">{k}</T><T v="title">{v}</T></Card>)}</Row>

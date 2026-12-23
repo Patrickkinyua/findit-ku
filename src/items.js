@@ -28,7 +28,8 @@ export function History({ navigation: nav }) {
   </Screen>;
 }
 export function Details({ navigation: nav, route }) {
-  const t = useT(), [i] = useLoad(async () => ({ ...must(await sb.from('items').select('*, profiles(*)').eq('id', route.params.id).single()), mine: await me() }));
+  const t = useT(), [i] = useLoad(async () => ({ ...must(await sb.from('items').select('*, profiles(*)').eq('id', route.params.id).single()), mine: await me(),
+    claimed: must(await sb.from('claims').select('id').eq('item_id', route.params.id).eq('claimant_id', await me()).neq('status', 'rejected')).length > 0 }));
   const p = i?.profiles;
   return <Screen nav={nav} back tab="History" title="Report Details">{i && <>
     <Card>{i.image_url && <Image source={{ uri:i.image_url }} style={{ height:192, borderRadius:16 }} />}
@@ -41,7 +42,8 @@ export function Details({ navigation: nav, route }) {
       <Row><Icon n="call" c={t.pri} /><T v="mono">{p.phone}</T></Row><Row><Icon n="mail-outline" c={t.pri} /><T v="mono">{p.email}</T></Row>
       <Row style={{ gap:12 }}><Btn style={{ flex:1 }} icon="call" title="Call" onPress={() => Linking.openURL(`tel:${p.phone}`)} /><Btn style={{ flex:1 }} on={false} icon="mail-outline" title="Email" onPress={() => Linking.openURL(`mailto:${p.email}`)} /></Row>
     </Card>
-    {i.user_id !== i.mine && i.status === 'active' && <Btn icon="verified-user" title={i.type === 'found' ? 'Claim This Item' : 'I Found This'} onPress={() => nav.navigate('Claim', { item:i })} />}
+    {i.claimed && <Btn icon="qr-code-2" title="View My Claim" onPress={() => nav.navigate('MyReports', { view:'claims' })} />}
+    {!i.claimed && i.user_id !== i.mine && i.status === 'active' && <Btn icon="verified-user" title={i.type === 'found' ? 'Claim This Item' : 'I Found This'} onPress={() => nav.navigate('Claim', { item:i })} />}
   </>}</Screen>;
 }
 export function Claim({ navigation: nav, route }) {
@@ -54,7 +56,7 @@ export function Claim({ navigation: nav, route }) {
   };
   return <Screen nav={nav} back title="Claim & Handoff">
     <Card><Row><View style={{ flex:1 }}><T v="mono">REF {ref(item)}</T><T v="title">{item.title}</T><T>Reported by {item.profiles.full_name}</T></View><Badge kind="verify" /></Row></Card>
-    {code ? <Card style={{ alignItems:'center' }}><Icon n="qr-code-2" s={48} /><T v="h2">Handoff Code Ready</T><T style={{ textAlign:'center' }}>Share this 6-digit code with the reporter when you meet at the campus desk.</T><T v="h1">{code.slice(0, 3)}-{code.slice(3)}</T></Card>
+    {code ? <Card style={{ alignItems:'center' }}><Icon n="qr-code-2" s={48} /><T v="h2">Handoff Code Ready</T><T style={{ textAlign:'center' }}>The reporter needs to accept your claim first. Then share this code when you meet. You can find it again under My Claims.</T><T v="h1">{code.slice(0, 3)}-{code.slice(3)}</T></Card>
     : <Card><Field area label="Proof of Ownership" placeholder="Describe a unique mark, lockscreen wallpaper, or last 4 characters of the serial number..." value={proof} onChangeText={setProof} />
       <T v="label">Safe Campus Handoff Point</T><Chips items={points} value={point} onChange={setPoint} />
       <T v="label">Preferred Pickup Window</T><Chips items={['Today, 2:00 PM','Today, 4:30 PM','Tomorrow, 10:00 AM']} value={pickup} onChange={setPickup} />

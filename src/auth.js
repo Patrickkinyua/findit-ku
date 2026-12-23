@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { View, Image, Alert, Pressable } from 'react-native';
+import { View, Image, Pressable } from 'react-native';
 import { Screen, T, Card, Row, Btn, Field, Chips, useT } from './ui';
 import { Enter, Float, Dot } from './motion';
 import { sb, must } from './supabase';
+import { toast } from './toast';
 
 const slides = [
   [require('../assets/onboard1.png'), 'Find Lost Items Across KU', 'Misplaced your laptop, student ID, or keys? Browse real-time reports from Post-Modern Library, Nyayo Hostels, and the Amphitheatre.'],
@@ -32,7 +33,7 @@ function SignUp({ campusPicker }) {
     const { email: e, password, ...meta } = f;
     if (Object.values(f).some(v => !v.trim())) throw Error('Fill in every field.');
     const { session } = must(await sb.auth.signUp({ email: e.trim(), password, options: { data: { ...meta, campus } } }));
-    if (!session) Alert.alert('Check your email', 'Confirm your address, then sign in.');
+    if (!session) toast('Check your email to confirm your address, then sign in.');
   };
   return <Card>
     <Field label="Full Name" placeholder="e.g. Brian Mwangi" {...bind('full_name')} />
@@ -52,7 +53,7 @@ export function SignIn({ navigation: nav }) {
       <Chips items={[['in','Sign In'],['up','Create Account']]} value={tab} onChange={k => k === 'up' ? nav.navigate('CreateAccount') : setTab(k)} />
       <Card>
         <Field {...email} {...bind('email')} /><Password placeholder="Enter your password" {...bind('password')} />
-        <Btn small on={false} title="Forgot password?" onPress={async () => { if (!f.email) throw Error('Enter your email first.'); must(await sb.auth.resetPasswordForEmail(f.email.trim())); Alert.alert('Reset link sent', 'Check your inbox.'); }} />
+        <Btn small on={false} title="Forgot password?" onPress={async () => { if (!f.email) throw Error('Enter your email first.'); must(await sb.auth.resetPasswordForEmail(f.email.trim())); toast('Reset link sent. Check your inbox.'); }} />
         <Btn title="Sign In to FindIt" onPress={async () => must(await sb.auth.signInWithPassword({ email: f.email.trim(), password: f.password }))} />
       </Card>
     </View>

@@ -23,7 +23,7 @@ export function History({ navigation: nav }) {
       {i.image_url && <Image source={{ uri:i.image_url }} style={{ height:160, borderRadius:16 }} />}
       <Row><View style={{ flex:1 }}><T v="title">{i.title}</T><T>{i.location}</T></View><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
       <T>{i.description}</T>
-      <Row><Avatar name={i.profiles.full_name} /><View style={{ flex:1 }}><T v="label">{i.profiles.full_name}</T><T v="mono">{ago(i.created_at)}</T></View><Btn small on={false} color={t.pri} title="Reporter Details" onPress={() => nav.navigate('Details', { id:i.id })} /></Row>
+      <Row><Avatar name={i.profiles.full_name} uri={i.profiles.avatar_url} /><View style={{ flex:1 }}><T v="label">{i.profiles.full_name}</T><T v="mono">{ago(i.created_at)}</T></View><Btn small on={false} color={t.pri} title="Reporter Details" onPress={() => nav.navigate('Details', { id:i.id })} /></Row>
     </Card>)}
   </Screen>;
 }
@@ -37,7 +37,7 @@ export function Details({ navigation: nav, route }) {
       <Row style={{ alignItems:'stretch', gap:12 }}>{[['Campus Location', i.location], ['Reported Time', ago(i.created_at)]].map(([k, v]) => <Card key={k} style={{ flex:1, padding:12, gap:4, borderRadius:16 }}><T v="label">{k}</T><T v="title">{v}</T></Card>)}</Row>
     </Card>
     <Card><Row><T v="h2" style={{ flex:1 }}>Reported By</T><Icon n="verified" c="#15803D" /><T v="label">KU Student</T></Row>
-      <Row style={{ gap:12 }}><Avatar name={p.full_name} s={56} /><View><T v="title">{p.full_name}</T><T v="mono">{p.reg_no}</T><T>{[p.campus, p.hostel].filter(Boolean).join(' • ')}</T></View></Row>
+      <Row style={{ gap:12 }}><Avatar name={p.full_name} uri={p.avatar_url} s={56} /><View><T v="title">{p.full_name}</T><T v="mono">{p.reg_no}</T><T>{[p.campus, p.hostel].filter(Boolean).join(' • ')}</T></View></Row>
       <Row><Icon n="call" c={t.pri} /><T v="mono">{p.phone}</T></Row><Row><Icon n="mail-outline" c={t.pri} /><T v="mono">{p.email}</T></Row>
       <Row style={{ gap:12 }}><Btn style={{ flex:1 }} icon="call" title="Call" onPress={() => Linking.openURL(`tel:${p.phone}`)} /><Btn style={{ flex:1 }} on={false} icon="mail-outline" title="Email" onPress={() => Linking.openURL(`mailto:${p.email}`)} /></Row>
     </Card>

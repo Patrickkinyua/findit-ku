@@ -24,6 +24,12 @@
       "package": "com.patrickkinyua.finditku",
       "googleServicesFile": "./google-services.json"
     },
-    "version": "1.0.0"
+    "version": "1.0.0",
+    "extra": {
+      "eas": {
+        "projectId": "5e48d757-08cb-4cfd-b44d-e6011059d839"
+      }
+    },
+    "owner": "kinyuamugo"
   }
 }

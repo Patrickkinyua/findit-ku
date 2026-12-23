@@ -3,6 +3,15 @@ import { View, Image, Text, TextInput, Pressable, ScrollView, Alert, KeyboardAvo
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
+import { Animated } from 'react-native';
+import { useEnter, Pop } from './motion';
+const Tap = Animated.createAnimatedComponent(Pressable);
+const inset = 'inset 3px 3px 6px rgba(0,0,0,0.2), inset -2px -2px 6px rgba(255,255,255,0.2)';
+function usePress() {
+  const [down, set] = useState(false), scale = React.useRef(new Animated.Value(1)).current;
+  const to = (v, d) => { set(d); Animated.spring(scale, { toValue:v, friction:3, tension:160, useNativeDriver:true }).start(); };
+  return [down, scale, { onPressIn: () => to(0.92, true), onPressOut: () => to(1, false) }];
+}
 
 const light = { bg:'#E6EBF2', fg:'#1A202C', sub:'#4A5568', pri:'#1D4ED8', on:'#FFFFFF', pc:'#DBEAFE', opc:'#1E3A8A', sec:'#0F766E',
   raised:'-6px -6px 14px rgba(255,255,255,0.85), 6px 6px 14px rgba(186,197,214,0.75)', sm:'-4px -4px 8px rgba(255,255,255,0.85), 4px 4px 8px rgba(186,197,214,0.75)',
@@ -21,17 +30,20 @@ export function T({ v='body', c, style, ...p }) {
   return <Text style={[{ fontSize, lineHeight, fontFamily, color: c || (v.startsWith('body') ? t.sub : t.fg) }, style]} {...p} />;
 }
 export const Icon = ({ n, s=20, c }) => { const t = useT(); return <MaterialIcons name={n} size={s} color={c || t.fg} />; };
-export const Card = ({ style, ...p }) => { const t = useT(); return <View style={[{ backgroundColor:t.bg, borderRadius:24, padding:16, gap:12, boxShadow:t.raised }, style]} {...p} />; };
+export const Card = ({ style, delay, ...p }) => { const t = useT(), enter = useEnter(delay); return <Animated.View style={[{ backgroundColor:t.bg, borderRadius:24, padding:16, gap:12, boxShadow:t.raised }, style, enter]} {...p} />; };
 export const Row = ({ style, ...p }) => <View style={[{ flexDirection:'row', alignItems:'center', gap:8 }, style]} {...p} />;
 
 export function Btn({ title, icon, onPress, on=true, small, color, style }) {
-  const t = useT(), [busy, setBusy] = useState(false), c = color || (on ? t.on : t.fg);
+  const t = useT(), [busy, setBusy] = useState(false), c = color || (on ? t.on : t.fg), [down, scale, handlers] = usePress();
   const press = async () => { setBusy(true); try { await onPress?.(); } catch (e) { Alert.alert('Something went wrong', e.message); } finally { setBusy(false); } };
-  return <Pressable accessibilityRole="button" disabled={busy} onPress={press} style={({ pressed }) => [{ minHeight: small ? 36 : 48, paddingHorizontal:16, borderRadius:999, flexDirection:'row', gap:8, alignItems:'center', justifyContent:'center', backgroundColor: on ? t.pri : t.bg, boxShadow: on ? t.glow : t.sm, opacity: busy ? 0.6 : 1, transform:[{ scale: pressed ? 0.98 : 1 }] }, style]}>
+  return <Tap accessibilityRole="button" disabled={busy} onPress={press} {...handlers} style={[{ minHeight: small ? 36 : 48, paddingHorizontal:16, borderRadius:999, flexDirection:'row', gap:8, alignItems:'center', justifyContent:'center', backgroundColor: on ? t.pri : t.bg, boxShadow: down ? inset : on ? t.glow : t.sm, opacity: busy ? 0.6 : 1, transform:[{ scale }] }, style]}>
     {icon && <Icon n={icon} s={18} c={c} />}{title ? <T v={small ? 'label' : 'labelL'} c={c}>{title}</T> : null}
-  </Pressable>;
+  </Tap>;
 }
-export const Round = ({ n, onPress, label }) => { const t = useT(); return <Pressable accessibilityLabel={label || n} onPress={onPress} style={{ width:44, height:44, borderRadius:22, alignItems:'center', justifyContent:'center', backgroundColor:t.bg, boxShadow:t.sm }}><Icon n={n} /></Pressable>; };
+export const Round = ({ n, onPress, label }) => {
+  const t = useT(), [down, scale, handlers] = usePress();
+  return <Tap accessibilityLabel={label || n} onPress={onPress} {...handlers} style={{ width:44, height:44, borderRadius:22, alignItems:'center', justifyContent:'center', backgroundColor:t.bg, boxShadow: down ? inset : t.sm, transform:[{ scale }] }}><Pop key={n}><Icon n={n} /></Pop></Tap>;
+};
 export function Field({ label, icon, right, area, ...p }) {
   const t = useT();
   return <View style={{ gap:4 }}>{label && <T v="label">{label}</T>}

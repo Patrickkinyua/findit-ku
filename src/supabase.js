@@ -6,7 +6,10 @@ import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import { decode } from 'base64-arraybuffer';
 export const sb = createClient(process.env.EXPO_PUBLIC_SUPABASE_URL, process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY, { auth: { storage: AsyncStorage, persistSession: true, detectSessionInUrl: false } });
 export const must = ({ data, error }) => { if (error) throw error; return data; };
-export const pick = async () => (await Picker.launchImageLibraryAsync({ quality: 1 })).assets?.[0];
+export const pick = async camera => {
+  if (camera && !(await Picker.requestCameraPermissionsAsync()).granted) throw new Error('Allow camera access in your phone settings to take a photo.');
+  return (await Picker[camera ? 'launchCameraAsync' : 'launchImageLibraryAsync']({ quality: 1 })).assets?.[0];
+};
 export async function upload(a) {
   const { data: { user } } = await sb.auth.getUser();
   const image = ImageManipulator.manipulate(a.uri);

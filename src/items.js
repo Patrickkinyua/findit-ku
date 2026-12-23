@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { View, Image, Alert, Linking } from 'react-native';
-import { Screen, T, Card, Row, Btn, Round, Field, Chips, Badge, Avatar, Icon, useT, useLoad, ago, ref } from './ui';
+import { View, Image, Linking, Pressable } from 'react-native';
+import { Screen, T, Card, Row, Btn, Round, Field, Chips, Badge, Avatar, Icon, useT, useLoad, ago, ref, Skeleton } from './ui';
+import { toast } from './toast';
 import { Float, Pop } from './motion';
 import { sb, must, pick, upload } from './supabase';
 
@@ -19,10 +20,10 @@ function Like({ item, likes, uid }) {
 }
 export function History({ navigation: nav }) {
   const t = useT(), [q, setQ] = useState(''), [f, setF] = useState('all');
-  const [d] = useLoad(async () => { const uid = await me(); return { uid, items: await all(), likes: (await sb.from('likes').select()).data || [], name: must(await sb.from('profiles').select('full_name').eq('id', uid).single()).full_name }; });
+  const [d, load] = useLoad(async () => { const uid = await me(); return { unread: (await sb.from('notifications').select('id', { count:'exact', head:true }).eq('read', false)).count, uid, items: await all(), likes: (await sb.from('likes').select()).data || [], name: must(await sb.from('profiles').select('full_name').eq('id', uid).single()).full_name }; });
   const items = d?.items || [], active = items.filter(i => i.status === 'active');
   const list = items.filter(i => (f === 'all' || (f === 'mine' ? i.user_id === d.uid : i.type === f && i.status === 'active')) && `${i.title} ${i.location} ${i.description}`.toLowerCase().includes(q.toLowerCase()));
-  return <Screen nav={nav} tab="History" brand title="FindIt KU" sub="Reported Items History" right={<Round n="notifications-none" onPress={() => nav.navigate('Alerts')} />}>
+  return <Screen nav={nav} onRefresh={load} tab="History" brand title="FindIt KU" sub="Reported Items History" right={<Round n="notifications-none" label="Alerts" dot={d?.unread > 0} onPress={() => nav.navigate('Alerts')} />}>
     <Card style={{ backgroundColor:t.d ? t.pc : t.pri, boxShadow:t.glow }}>
       <Row><View style={{ flex:1 }}><T v="h2" c="#fff">Karibu, {d?.name.split(' ')[0]}</T><T c="#DBEAFE">Welcome back to FindIt KU. Help keep Kenyatta University connected by reporting or claiming lost items.</T></View>
         <Float><Image source={require('../assets/welcome.png')} style={{ width:80, height:80, borderRadius:20 }} /></Float></Row>
@@ -30,20 +31,21 @@ export function History({ navigation: nav }) {
     </Card>
     <Field icon="search" placeholder="Search laptop, ID, Post-Modern Library..." value={q} onChangeText={setQ} />
     <Chips items={[['all',`All (${items.length})`],['lost','Lost'],['found','Found'],['mine','My Reports']]} value={f} onChange={k => k === 'mine' ? nav.navigate('MyReports') : setF(k)} />
+    {!d && <Skeleton />}
     {d && !list.length && <T>No items match. Try another search or report one.</T>}
-    {list.map((i, n) => <Card key={i.id} delay={Math.min(n, 5) * 90}>
+    {list.map((i, n) => <Pressable key={i.id} onPress={() => nav.navigate('Details', { id:i.id })}><Card delay={Math.min(n, 5) * 90}>
       {i.image_url && <Image source={{ uri:i.image_url }} style={{ width:'100%', aspectRatio:1, borderRadius:16 }} />}
       <Row><View style={{ flex:1 }}><T v="title">{i.title}</T><T>{i.location}</T></View><Like item={i.id} uid={d.uid} likes={d.likes.filter(l => l.item_id === i.id)} /><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
       <T>{i.description}</T>
-      <Row><Avatar name={i.profiles.full_name} uri={i.profiles.avatar_url} /><View style={{ flex:1 }}><T v="label">{i.profiles.full_name}</T><T v="mono">{ago(i.created_at)}</T></View><Btn small on={false} color={t.pri} title="Reporter Details" onPress={() => nav.navigate('Details', { id:i.id })} /></Row>
-    </Card>)}
+      <Row><Avatar name={i.profiles.full_name} uri={i.profiles.avatar_url} /><View style={{ flex:1 }}><T v="label">{i.profiles.full_name}</T><T v="mono">{ago(i.created_at)}</T></View><Btn small on={false} color={t.pri} title="View Item" onPress={() => nav.navigate('Details', { id:i.id })} /></Row>
+    </Card></Pressable>)}
   </Screen>;
 }
 export function Details({ navigation: nav, route }) {
-  const t = useT(), [i] = useLoad(async () => ({ ...must(await sb.from('items').select('*, profiles(*)').eq('id', route.params.id).single()), mine: await me(),
+  const t = useT(), [i, load] = useLoad(async () => ({ ...must(await sb.from('items').select('*, profiles(*)').eq('id', route.params.id).single()), mine: await me(),
     claimed: must(await sb.from('claims').select('id').eq('item_id', route.params.id).eq('claimant_id', await me()).neq('status', 'rejected')).length > 0 }));
   const p = i?.profiles;
-  return <Screen nav={nav} back tab="History" title="Report Details">{i && <>
+  return <Screen nav={nav} onRefresh={load} back tab="History" title="Report Details">{!i && <Skeleton n={2} />}{i && <>
     <Card>{i.image_url && <Image source={{ uri:i.image_url }} resizeMode="contain" style={{ width:'100%', aspectRatio:1, borderRadius:16 }} />}
       <Row><View style={{ flex:1 }}><T v="h2">{i.title}</T><T v="mono">REF {ref(i)}</T></View><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
       <T>{i.description}</T>
@@ -89,7 +91,7 @@ export function Report({ navigation: nav }) {
     if (!f.title.trim() || !f.description.trim()) throw Error('Add an item name and description.');
     if (!f.category.trim() || !f.location.trim()) throw Error('Type the category and location, or pick one from the list.');
     must(await sb.from('items').insert({ ...f, category: f.category.trim(), location: f.location.trim(), image_url: photo ? await upload(photo) : null }));
-    setF(blank); setPhoto(); Alert.alert('Report published to KU Lost & Found feed.'); nav.navigate('History');
+    setF(blank); setPhoto(); toast('Report published to KU Lost & Found feed.'); nav.popTo('History');
   };
   return <Screen nav={nav} back tab="Report" title="Report Item">
     <Chips items={[['lost','I Lost Something'],['found','I Found Something']]} value={f.type} onChange={set('type')} />
@@ -98,7 +100,8 @@ export function Report({ navigation: nav }) {
       <T v="label">Campus Location</T>{picker('location', locs, 'Type the location, e.g. Lecture Hall 3')}
       <Field area label="Description & Identifying Marks" placeholder="Color, stickers, engravings, or exact spot where it was last seen..." value={f.description} onChangeText={set('description')} />
       {photo && <Image source={{ uri:photo.uri }} style={{ height:160, borderRadius:16 }} />}
-      <Btn on={false} color={t.pri} icon="add-a-photo" title="Attach Item Photo (optional, up to 5MB)" onPress={async () => { const a = await pick(); if (a) setPhoto(a); }} />
-      <Btn title="Publish Report" onPress={go} /></Card>
+      <T v="label">Photo (optional)</T>
+      <Row style={{ gap:12 }}>{[[true,'photo-camera','Take Photo'],[false,'photo-library','Gallery']].map(([cam, icon, title]) => <Btn key={title} style={{ flex:1 }} on={false} color={t.pri} icon={icon} title={title} onPress={async () => { const a = await pick(cam); if (a) setPhoto(a); }} />)}</Row>
+      <Btn busyTitle={photo ? 'Uploading photo…' : 'Publishing…'} title="Publish Report" onPress={go} /></Card>
   </Screen>;
 }

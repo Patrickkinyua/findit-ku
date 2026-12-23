@@ -6,7 +6,8 @@ import { useFonts } from 'expo-font';
 import { InstrumentSans_600SemiBold, InstrumentSans_700Bold } from '@expo-google-fonts/instrument-sans';
 import { Alata_400Regular } from '@expo-google-fonts/alata';
 import { SplineSansMono_500Medium } from '@expo-google-fonts/spline-sans-mono';
-import { Theme } from './src/ui';
+import { Theme, useT } from './src/ui';
+import { Toast } from './src/toast';
 import { sb } from './src/supabase';
 import * as A from './src/auth';
 import * as I from './src/items';
@@ -23,7 +24,12 @@ export default function App() {
   }, []);
   if (!fonts || session === undefined) return null;
   const screens = session ? { History:I.History, Details:I.Details, Claim:I.Claim, Report:I.Report, MyReports:C.MyReports, Alerts:C.Alerts, Profile:C.Profile } : { Onboarding:A.Onboarding, SignIn:A.SignIn, CreateAccount:A.CreateAccount };
-  return <SafeAreaProvider><Theme><NavigationContainer><S.Navigator screenOptions={{ headerShown:false, animation:'slide_from_right' }}>
-    {Object.entries(screens).map(([name, c]) => <S.Screen key={name} name={name} component={c} />)}
-  </S.Navigator></NavigationContainer></Theme></SafeAreaProvider>;
+  return <SafeAreaProvider><Theme><Nav screens={screens} /><Toast /></Theme></SafeAreaProvider>;
+}
+
+function Nav({ screens }) {
+  const t = useT();
+  return <NavigationContainer><S.Navigator screenOptions={{ headerShown:false, animation:'slide_from_right', contentStyle:{ backgroundColor:t.bg } }}>
+    {Object.entries(screens).map(([name, c]) => <S.Screen key={name} name={name} component={c} options={['History','Report','Profile'].includes(name) ? { animation:'fade', animationDuration:150 } : undefined} />)}
+  </S.Navigator></NavigationContainer>;
 }

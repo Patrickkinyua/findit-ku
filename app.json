@@ -1,23 +1,27 @@
 {
-  "plugins": [
-    "expo-font",
-    [
-      "expo-splash-screen",
-      {
-        "image": "./assets/splash.png",
-        "imageWidth": 200,
+  "expo": {
+    "plugins": [
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash.png",
+          "imageWidth": 200,
+          "backgroundColor": "#1B41E8"
+        }
+      ]
+    ],
+    "userInterfaceStyle": "automatic",
+    "name": "FindIt KU",
+    "slug": "findit-ku",
+    "icon": "./assets/icon.png",
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#1B41E8"
-      }
-    ]
-  ],
-  "userInterfaceStyle": "automatic",
-  "name": "FindIt KU",
-  "slug": "findit-ku",
-  "icon": "./assets/icon.png",
-  "android": {
-    "adaptiveIcon": {
-      "foregroundImage": "./assets/adaptive-icon.png",
-      "backgroundColor": "#1B41E8"
-    }
+      },
+      "package": "com.patrickkinyua.finditku"
+    },
+    "version": "1.0.0"
   }
 }

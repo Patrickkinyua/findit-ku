@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, Image, Alert, Pressable } from 'react-native';
 import { Screen, T, Card, Row, Btn, Field, Chips, Badge, Avatar, Icon, useT, useLoad, ago, ref } from './ui';
-import { sb, must, pick, upload } from './supabase';
+import { sb, must, pick, upload, removePhoto } from './supabase';
 
 const uid = async () => (await sb.auth.getUser()).data.user.id;
 const profile = async () => must(await sb.from('profiles').select().eq('id', await uid()).single());
@@ -9,7 +9,7 @@ export function MyReports({ navigation: nav }) {
   const t = useT(), [f, setF] = useState('all');
   const [d, load] = useLoad(async () => ({ p: await profile(), items: must(await sb.from('items').select('*, claims(id)').eq('user_id', await uid()).order('created_at', { ascending:false })) }));
   const items = d?.items || [], n = s => items.filter(i => i.status === s).length;
-  const remove = i => Alert.alert('Delete report?', i.title, [{ text:'Cancel' }, { text:'Delete', style:'destructive', onPress: async () => { await sb.from('items').delete().eq('id', i.id); load(); } }]);
+  const remove = i => Alert.alert('Delete report?', i.title, [{ text:'Cancel' }, { text:'Delete', style:'destructive', onPress: async () => { try { must(await sb.from('items').delete().eq('id', i.id)); await removePhoto(i.image_url); } catch (e) { Alert.alert('Delete failed', e.message); } load(); } }]);
   return <Screen nav={nav} back tab="History" title="My Reports" sub={d && `${d.p.full_name} · ${d.p.reg_no}`}>
     <Row style={{ gap:12 }}>{[[items.length,'Total',t.pri],[n('active'),'Active',t.fg],[n('reunited'),'Reunited',t.sec]].map(([v, l, c]) => <Card key={l} style={{ flex:1, alignItems:'center', gap:0, padding:12 }}><T v="h2" c={c}>{v}</T><T v="label">{l}</T></Card>)}</Row>
     <Chips items={[['all',`All (${items.length})`],['active','Active'],['reunited','Reunited']]} value={f} onChange={setF} />

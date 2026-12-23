@@ -41,3 +41,5 @@ revoke execute on function delete_me, confirm_handoff from public, anon; grant e
 
 insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('photos','photos',true,5242880,'{image/jpeg,image/png}');
 create policy s1 on storage.objects for insert to authenticated with check(bucket_id='photos' and (storage.foldername(name))[1]=auth.uid()::text);
+create policy s2 on storage.objects for select to authenticated using(bucket_id='photos' and (storage.foldername(name))[1]=auth.uid()::text);
+create policy s3 on storage.objects for delete to authenticated using(bucket_id='photos' and (storage.foldername(name))[1]=auth.uid()::text);

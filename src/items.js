@@ -65,16 +65,23 @@ export function Report({ navigation: nav }) {
   const locs = ['Post-Modern Library','Nyayo Hostels','KU Amphitheatre','Science Complex','Business & Student Services (BSSC)','Main Gate Security Desk'];
   const blank = { type:'lost', title:'', category:'Electronics', location:locs[0], description:'' };
   const t = useT(), [f, setF] = useState(blank), [photo, setPhoto] = useState(), set = k => v => setF(x => ({ ...x, [k]:v }));
+  const cats = ['Electronics','IDs & Cards','Books','Keys'];
+  const picker = (key, options, placeholder) => {
+    const custom = !options.includes(f[key]);
+    return <><Chips items={[...options, 'Other']} value={custom ? 'Other' : f[key]} onChange={v => set(key)(v === 'Other' ? '' : v)} />
+      {custom && <Field placeholder={placeholder} maxLength={60} value={f[key]} onChangeText={set(key)} />}</>;
+  };
   const go = async () => {
     if (!f.title.trim() || !f.description.trim()) throw Error('Add an item name and description.');
-    must(await sb.from('items').insert({ ...f, image_url: photo ? await upload(photo) : null }));
+    if (!f.category.trim() || !f.location.trim()) throw Error('Type the category and location, or pick one from the list.');
+    must(await sb.from('items').insert({ ...f, category: f.category.trim(), location: f.location.trim(), image_url: photo ? await upload(photo) : null }));
     setF(blank); setPhoto(); Alert.alert('Report published to KU Lost & Found feed.'); nav.navigate('History');
   };
   return <Screen nav={nav} back tab="Report" title="Report Item">
     <Chips items={[['lost','I Lost Something'],['found','I Found Something']]} value={f.type} onChange={set('type')} />
     <Card><Field label="Item Name" placeholder="e.g. Black Leather Wallet, KU Student ID" value={f.title} onChangeText={set('title')} />
-      <T v="label">Category</T><Chips items={['Electronics','IDs & Cards','Books','Keys']} value={f.category} onChange={set('category')} />
-      <T v="label">Campus Location</T><Chips items={locs} value={f.location} onChange={set('location')} />
+      <T v="label">Category</T>{picker('category', cats, 'Type a category, e.g. Clothing')}
+      <T v="label">Campus Location</T>{picker('location', locs, 'Type the location, e.g. Lecture Hall 3')}
       <Field area label="Description & Identifying Marks" placeholder="Color, stickers, engravings, or exact spot where it was last seen..." value={f.description} onChangeText={set('description')} />
       {photo && <Image source={{ uri:photo.uri }} style={{ height:160, borderRadius:16 }} />}
       <Btn on={false} color={t.pri} icon="add-a-photo" title="Attach Item Photo (optional, up to 5MB)" onPress={async () => { const a = await pick(); if (a) setPhoto(a); }} />

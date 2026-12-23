@@ -24,3 +24,6 @@ export async function removePhoto(url) {
   const path = url?.split('/photos/')[1];
   if (path) must(await sb.storage.from('photos').remove([path]));
 }
+export async function pickMany(limit) {
+  return (await Picker.launchImageLibraryAsync({ quality: 1, allowsMultipleSelection: true, selectionLimit: limit })).assets || [];
+}

@@ -24,7 +24,7 @@ export function MyReports({ navigation: nav, route }) {
   useEffect(() => { if (route.params?.view) setView(route.params.view); }, [route.params]);
   const [d, load] = useLoad(async () => ({ p: await profile(), items: must(await sb.from('items').select('*, claims(id,status)').eq('user_id', await uid()).order('created_at', { ascending:false })) }));
   const items = d?.items || [], n = s => items.filter(i => i.status === s).length;
-  const remove = i => Alert.alert('Delete report?', i.title, [{ text:'Cancel' }, { text:'Delete', style:'destructive', onPress: async () => { try { must(await sb.from('items').delete().eq('id', i.id)); await removePhoto(i.image_url); } catch (e) { oops(e); } load(); } }]);
+  const remove = i => Alert.alert('Delete report?', i.title, [{ text:'Cancel' }, { text:'Delete', style:'destructive', onPress: async () => { try { must(await sb.from('items').delete().eq('id', i.id)); for (const url of i.image_urls?.length ? i.image_urls : [i.image_url]) await removePhoto(url); } catch (e) { oops(e); } load(); } }]);
   return <Screen nav={nav} onRefresh={view === 'reports' ? load : undefined} back tab="History" title={view === 'claims' ? 'My Claims' : 'My Reports'} sub={d && `${d.p.full_name} · ${d.p.reg_no}`}>
     <Chips items={[['reports','My Reports'],['claims','My Claims']]} value={view} onChange={setView} />
     {view === 'claims' ? <MyClaims nav={nav} /> : <>

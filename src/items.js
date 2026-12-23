@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { View, Image, Alert, Linking } from 'react-native';
 import { Screen, T, Card, Row, Btn, Round, Field, Chips, Badge, Avatar, Icon, useT, useLoad, ago, ref } from './ui';
 import { Float, Pop } from './motion';
@@ -6,9 +6,20 @@ import { sb, must, pick, upload } from './supabase';
 
 const all = () => sb.from('items').select('*, profiles(*)').order('created_at', { ascending:false }).then(must);
 const me = async () => (await sb.auth.getUser()).data.user.id;
+function Like({ item, likes, uid }) {
+  const mine = likes.some(l => l.user_id === uid), [on, set] = useState(mine);
+  useEffect(() => set(mine), [mine]);
+  const count = likes.length - (mine ? 1 : 0) + (on ? 1 : 0);
+  const toggle = async () => {
+    const next = !on; set(next);
+    const { error } = next ? await sb.from('likes').insert({ item_id:item }) : await sb.from('likes').delete().match({ item_id:item, user_id:uid });
+    if (error) { set(!next); throw error; }
+  };
+  return <Pop key={String(on)}><Btn small on={false} color="#E11D48" icon={on ? 'favorite' : 'favorite-border'} title={count ? String(count) : ''} onPress={toggle} /></Pop>;
+}
 export function History({ navigation: nav }) {
   const t = useT(), [q, setQ] = useState(''), [f, setF] = useState('all');
-  const [d] = useLoad(async () => { const uid = await me(); return { uid, items: await all(), name: must(await sb.from('profiles').select('full_name').eq('id', uid).single()).full_name }; });
+  const [d] = useLoad(async () => { const uid = await me(); return { uid, items: await all(), likes: (await sb.from('likes').select()).data || [], name: must(await sb.from('profiles').select('full_name').eq('id', uid).single()).full_name }; });
   const items = d?.items || [], active = items.filter(i => i.status === 'active');
   const list = items.filter(i => (f === 'all' || (f === 'mine' ? i.user_id === d.uid : i.type === f && i.status === 'active')) && `${i.title} ${i.location} ${i.description}`.toLowerCase().includes(q.toLowerCase()));
   return <Screen nav={nav} tab="History" brand title="FindIt KU" sub="Reported Items History" right={<Round n="notifications-none" onPress={() => nav.navigate('Alerts')} />}>
@@ -22,7 +33,7 @@ export function History({ navigation: nav }) {
     {d && !list.length && <T>No items match. Try another search or report one.</T>}
     {list.map((i, n) => <Card key={i.id} delay={Math.min(n, 5) * 90}>
       {i.image_url && <Image source={{ uri:i.image_url }} style={{ height:160, borderRadius:16 }} />}
-      <Row><View style={{ flex:1 }}><T v="title">{i.title}</T><T>{i.location}</T></View><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
+      <Row><View style={{ flex:1 }}><T v="title">{i.title}</T><T>{i.location}</T></View><Like item={i.id} uid={d.uid} likes={d.likes.filter(l => l.item_id === i.id)} /><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
       <T>{i.description}</T>
       <Row><Avatar name={i.profiles.full_name} uri={i.profiles.avatar_url} /><View style={{ flex:1 }}><T v="label">{i.profiles.full_name}</T><T v="mono">{ago(i.created_at)}</T></View><Btn small on={false} color={t.pri} title="Reporter Details" onPress={() => nav.navigate('Details', { id:i.id })} /></Row>
     </Card>)}

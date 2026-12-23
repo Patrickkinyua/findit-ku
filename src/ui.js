@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react';
-import { View, Text, TextInput, Pressable, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
+import { View, Image, Text, TextInput, Pressable, ScrollView, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
@@ -45,7 +45,7 @@ export const Badge = ({ kind }) => {
   const t = useT(), bg = { lost:'#B91C1C', found:'#15803D', reunited:t.sec, verify:'#B45309' }[kind];
   return <View style={{ paddingHorizontal:12, paddingVertical:4, borderRadius:999, backgroundColor:bg }}><T v="label" c={kind === 'reunited' ? t.on : '#fff'}>{kind[0].toUpperCase() + kind.slice(1)}</T></View>;
 };
-export const Avatar = ({ name='', s=36 }) => { const t = useT(); return <View style={{ width:s, height:s, borderRadius:s/2, backgroundColor:t.pc, alignItems:'center', justifyContent:'center', boxShadow:t.sm }}><T v={s > 50 ? 'h2' : 'label'} c={t.opc}>{name.split(' ').map(w => w[0]).slice(0, 2).join('')}</T></View>; };
+export const Avatar = ({ name='', uri, s=36 }) => { const t = useT(); if (uri) return <Image source={{ uri }} style={{ width:s, height:s, borderRadius:s/2 }} />; return <View style={{ width:s, height:s, borderRadius:s/2, backgroundColor:t.pc, alignItems:'center', justifyContent:'center', boxShadow:t.sm }}><T v={s > 50 ? 'h2' : 'label'} c={t.opc}>{name.split(' ').map(w => w[0]).slice(0, 2).join('')}</T></View>; };
 
 export function Screen({ title, sub, brand, back, nav, tab, right, children }) {
   const t = useT();

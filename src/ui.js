@@ -79,7 +79,7 @@ export function Screen({ title, sub, brand, back, nav, tab, right, onRefresh, ch
     <ScrollView keyboardShouldPersistTaps="handled" refreshControl={onRefresh ? <RefreshControl refreshing={pulling} onRefresh={refresh} colors={[t.pri]} tintColor={t.pri} /> : undefined} contentContainerStyle={{ flexGrow:1, padding:20, gap:16 }}>
       <Row style={{ gap:12 }}>
         {back && <Round n="arrow-back" onPress={() => nav.goBack()} />}
-        {brand && <View style={{ width:40, height:40, borderRadius:20, backgroundColor:t.pri, alignItems:'center', justifyContent:'center', boxShadow:t.glow }}><Icon n="travel-explore" c={t.on} /></View>}
+        {brand && <Image accessibilityLabel="FindIt KU logo" source={require('../assets/icon.png')} style={{ width:40, height:40, borderRadius:12 }} />}
         <View style={{ flex:1 }}>{title && <T v="h2">{title}</T>}{sub && <T v="label" c={t.sub}>{sub}</T>}</View>
         {right}<Round n={t.d ? 'light-mode' : 'dark-mode'} onPress={t.flip} label="Toggle theme" />
       </Row>{children}

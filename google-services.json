@@ -1,21 +1,21 @@
 {
   "project_info": {
-    "project_number": "105606812241",
-    "project_id": "invoiceflow-acf28",
-    "storage_bucket": "invoiceflow-acf28.firebasestorage.app"
+    "project_number": "1084948764008",
+    "project_id": "findit-ku",
+    "storage_bucket": "findit-ku.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:105606812241:android:805b7ddcccef67b0ec1e70",
+        "mobilesdk_app_id": "1:1084948764008:android:c7904a49d98e79ecd732dd",
         "android_client_info": {
-          "package_name": "com.kinyuamugo.invoiceflow"
+          "package_name": "com.patrickkinyua.finditku"
         }
       },
       "oauth_client": [],
       "api_key": [
         {
-          "current_key": "AIzaSyBiJU-Mmr1Thi3-QlaXx9roD4qNj9JtVcI"
+          "current_key": "AIzaSyDrVXPn3MjJEH6O5Ft3KrSwsVGFOAV63e4"
         }
       ],
       "services": {

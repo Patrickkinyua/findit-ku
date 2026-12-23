@@ -23,7 +23,7 @@ export default function App() {
   }, []);
   if (!fonts || session === undefined) return null;
   const screens = session ? { History:I.History, Details:I.Details, Claim:I.Claim, Report:I.Report, MyReports:C.MyReports, Alerts:C.Alerts, Profile:C.Profile } : { Onboarding:A.Onboarding, SignIn:A.SignIn, CreateAccount:A.CreateAccount };
-  return <SafeAreaProvider><Theme><NavigationContainer><S.Navigator screenOptions={{ headerShown:false }}>
+  return <SafeAreaProvider><Theme><NavigationContainer><S.Navigator screenOptions={{ headerShown:false, animation:'slide_from_right' }}>
     {Object.entries(screens).map(([name, c]) => <S.Screen key={name} name={name} component={c} />)}
   </S.Navigator></NavigationContainer></Theme></SafeAreaProvider>;
 }

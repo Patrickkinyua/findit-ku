@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Image, Alert, Linking } from 'react-native';
 import { Screen, T, Card, Row, Btn, Round, Field, Chips, Badge, Avatar, Icon, useT, useLoad, ago, ref } from './ui';
+import { Float, Pop } from './motion';
 import { sb, must, pick, upload } from './supabase';
 
 const all = () => sb.from('items').select('*, profiles(*)').order('created_at', { ascending:false }).then(must);
@@ -13,13 +14,13 @@ export function History({ navigation: nav }) {
   return <Screen nav={nav} tab="History" brand title="FindIt KU" sub="Reported Items History" right={<Round n="notifications-none" onPress={() => nav.navigate('Alerts')} />}>
     <Card style={{ backgroundColor:t.d ? t.pc : t.pri, boxShadow:t.glow }}>
       <Row><View style={{ flex:1 }}><T v="h2" c="#fff">Karibu, {d?.name.split(' ')[0]}</T><T c="#DBEAFE">Welcome back to FindIt KU. Help keep Kenyatta University connected by reporting or claiming lost items.</T></View>
-        <Image source={require('../assets/welcome.png')} style={{ width:80, height:80, borderRadius:20 }} /></Row>
+        <Float><Image source={require('../assets/welcome.png')} style={{ width:80, height:80, borderRadius:20 }} /></Float></Row>
       <Row><T v="mono" c="#fff">{items.length - active.length} reunited</T><T v="mono" c="#DBEAFE" style={{ flex:1 }}>{active.length} active</T><Btn small icon="add" title="Report" on={false} onPress={() => nav.navigate('Report')} /></Row>
     </Card>
     <Field icon="search" placeholder="Search laptop, ID, Post-Modern Library..." value={q} onChangeText={setQ} />
     <Chips items={[['all',`All (${items.length})`],['lost','Lost'],['found','Found'],['mine','My Reports']]} value={f} onChange={k => k === 'mine' ? nav.navigate('MyReports') : setF(k)} />
     {d && !list.length && <T>No items match. Try another search or report one.</T>}
-    {list.map(i => <Card key={i.id}>
+    {list.map((i, n) => <Card key={i.id} delay={Math.min(n, 5) * 90}>
       {i.image_url && <Image source={{ uri:i.image_url }} style={{ height:160, borderRadius:16 }} />}
       <Row><View style={{ flex:1 }}><T v="title">{i.title}</T><T>{i.location}</T></View><Badge kind={i.status === 'reunited' ? 'reunited' : i.type} /></Row>
       <T>{i.description}</T>
@@ -56,7 +57,7 @@ export function Claim({ navigation: nav, route }) {
   };
   return <Screen nav={nav} back title="Claim & Handoff">
     <Card><Row><View style={{ flex:1 }}><T v="mono">REF {ref(item)}</T><T v="title">{item.title}</T><T>Reported by {item.profiles.full_name}</T></View><Badge kind="verify" /></Row></Card>
-    {code ? <Card style={{ alignItems:'center' }}><Icon n="qr-code-2" s={48} /><T v="h2">Handoff Code Ready</T><T style={{ textAlign:'center' }}>The reporter needs to accept your claim first. Then share this code when you meet. You can find it again under My Claims.</T><T v="h1">{code.slice(0, 3)}-{code.slice(3)}</T></Card>
+    {code ? <Card style={{ alignItems:'center' }}><Pop><Icon n="qr-code-2" s={64} /></Pop><T v="h2">Handoff Code Ready</T><T style={{ textAlign:'center' }}>The reporter needs to accept your claim first. Then share this code when you meet. You can find it again under My Claims.</T><T v="h1">{code.slice(0, 3)}-{code.slice(3)}</T></Card>
     : <Card><Field area label="Proof of Ownership" placeholder="Describe a unique mark, lockscreen wallpaper, or last 4 characters of the serial number..." value={proof} onChangeText={setProof} />
       <T v="label">Safe Campus Handoff Point</T><Chips items={points} value={point} onChange={setPoint} />
       <T v="label">Preferred Pickup Window</T><Chips items={['Today, 2:00 PM','Today, 4:30 PM','Tomorrow, 10:00 AM']} value={pickup} onChange={setPickup} />

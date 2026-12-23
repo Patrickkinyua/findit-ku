@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, Image, Alert, Pressable } from 'react-native';
 import { Screen, T, Card, Row, Btn, Field, Chips, useT } from './ui';
+import { Enter, Float, Dot } from './motion';
 import { sb, must } from './supabase';
 
 const slides = [
@@ -11,10 +12,12 @@ export function Onboarding({ navigation: nav }) {
   const t = useT(), [i, set] = useState(0), [img, h, p] = slides[i];
   return <Screen nav={nav} brand={!i} title={i ? '' : 'FindIt KU'} right={<Pressable onPress={() => nav.replace('SignIn')}><T v="labelL">Skip</T></Pressable>}>
     <View style={{ flex:1, justifyContent:'center', gap:16 }}>
-      <Card><Image source={img} style={{ width:'100%', height:200, borderRadius:16 }} /></Card>
+      <Enter key={i} style={{ gap:16 }}>
+      <Float><View style={{ borderRadius:24, boxShadow:t.raised }}><Image source={img} style={{ width:'100%', height:256, borderRadius:24 }} /></View></Float>
       <T v="h1" style={{ textAlign:'center' }}>{h}</T><T v="bodyL" style={{ textAlign:'center' }}>{p}</T>
+      </Enter>
     </View>
-    <Row style={{ justifyContent:'center' }}>{slides.map((_, k) => <View key={k} style={{ width: k === i ? 24 : 8, height:8, borderRadius:4, backgroundColor: k === i ? t.pri : t.sub + '55' }} />)}</Row>
+    <Row style={{ justifyContent:'center' }}>{slides.map((_, k) => <Dot key={k} active={k === i} color={t.pri} idle={t.sub + '55'} />)}</Row>
     <Btn title={i < 2 ? 'Next' : 'Get Started'} icon={i < 2 ? 'arrow-forward' : null} onPress={() => i < 2 ? set(i + 1) : nav.replace('SignIn')} />
   </Screen>;
 }

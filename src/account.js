@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Image, Alert, Pressable } from 'react-native';
 import { Screen, T, Card, Row, Btn, Field, Chips, Badge, Avatar, Icon, useT, useLoad, ago, ref, Skeleton } from './ui';
 import { toast, oops } from './toast';
+import { Stats } from './stats';
 import { sb, must, pick, upload, removePhoto } from './supabase';
 
 const uid = async () => (await sb.auth.getUser()).data.user.id;
@@ -81,6 +82,7 @@ export function Profile({ navigation: nav }) {
       </View>
       <View style={{ position:'absolute', right:0, bottom:0, width:36, height:36, borderRadius:18, backgroundColor:t.pri, alignItems:'center', justifyContent:'center' }}><Icon n="photo-camera" s={18} c={t.on} /></View>
     </Pressable><T v="h2">{p.full_name}</T><T v="mono">{p.reg_no}</T></Card>
+    <Stats nav={nav} />
     <Card><T v="h2">Edit Profile</T><Field label="Full Name" {...bind('full_name')} /><Field label="Phone Number" icon="call" keyboardType="phone-pad" {...bind('phone')} /><Field label="Campus Hostel / Zone" {...bind('hostel')} />
       <Btn title="Save Changes" onPress={async () => { await save({ full_name:f.full_name, phone:f.phone, hostel:f.hostel }); toast('Profile updated.'); }} /></Card>
     <Card><T v="h2">Account Actions</T><T>Deleting your account permanently removes your profile and active lost/found reports.</T>
